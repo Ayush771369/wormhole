@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WORMHOLE</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="brand">WORMHOLE</div>
+      <div class="sub">LOCAL NETWORK TRANSFER</div>
+    </header>
+
+    <section class="panel">
+      <div class="status-row">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+
+      <div id="sessionInfo" class="muted small">Waiting for session...</div>
+      <div id="errorBox" class="error hidden"></div>
+
+      <div id="claimBox" class="card hidden">
+        <h2>Enter pairing code</h2>
+        <p class="muted">Enter the 6-digit code shown in the terminal.</p>
+        <div class="row">
+          <input id="codeInput" inputmode="numeric" maxlength="6" placeholder="000000" />
+          <button id="claimBtn" class="btn">Connect</button>
+        </div>
+      </div>
+
+      <div id="sendBox" class="card hidden">
+        <h2>File ready</h2>
+        <div class="meta">
+          <div><span class="label">Name</span> <span id="fileName" class="value"></span></div>
+          <div><span class="label">Size</span> <span id="fileSize" class="value"></span></div>
+        </div>
+        <button id="downloadBtn" class="btn primary">Download file</button>
+      </div>
+
+      <div id="receiveBox" class="card hidden">
+        <h2>Send files to computer</h2>
+        <p class="muted">Choose one or more files. They will be saved to the computer's WORMHOLE receive folder.</p>
+        <input id="fileInput" type="file" multiple />
+        <button id="uploadBtn" class="btn primary">Upload</button>
+      </div>
+
+      <div id="textBox" class="card hidden">
+        <h2>Shared text</h2>
+        <textarea id="textContent" readonly rows="8"></textarea>
+        <div class="row">
+          <button id="copyTextBtn" class="btn">Copy text</button>
+        </div>
+      </div>
+
+      <div id="urlBox" class="card hidden">
+        <h2>Shared link</h2>
+        <p id="urlText" class="url"></p>
+        <div class="row">
+          <a id="openUrlBtn" class="btn primary" href="#" target="_blank" rel="noopener noreferrer">Open link</a>
+          <button id="copyUrlBtn" class="btn">Copy link</button>
+        </div>
+      </div>
+
+      <div id="progressBox" class="card hidden">
+        <div class="progress-label">
+          <span id="progressLabel">Transferring...</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div id="progressBar" class="progress-bar"></div>
+        </div>
+        <div id="progressDetail" class="muted small"></div>
+      </div>
+
+      <div id="resultBox" class="card hidden">
+        <h2 id="resultTitle">Done</h2>
+        <p id="resultMessage" class="muted"></p>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>WORMHOLE v1.0</span>
+      <span class="muted">Local network only · No cloud</span>
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
