@@ -1,3 +1,5 @@
+
+
 # WORMHOLE
 
 **P2P FILE TRANSFER PROTOCOL v1.0**
@@ -33,6 +35,7 @@ wormhole receive                      # phone/device -> computer upload
 wormhole share --text "message"       # text share
 wormhole share --url "https://..."    # URL share
 wormhole status                       # network/config/active-server info
+wormhole doctor                       # diagnose local network/server issues
 wormhole history [--clear]            # transfer metadata only
 wormhole config                       # show config
 wormhole config --port 8080           # update config
@@ -51,10 +54,10 @@ wormhole send ./screenshot.png
 
 WORMHOLE prints:
 
-- a large FIGlet ANSI Shadow `WORMHOLE` wordmark (interactive shell and `status`),
-- the pairing code,
-- the LAN URL,
-- a terminal QR code.
+- A large FIGlet ANSI Shadow `WORMHOLE` wordmark (interactive shell and `status`).
+- The pairing code.
+- The LAN URL.
+- A terminal QR code.
 
 Open the URL or scan the QR code on a device on the same Wi-Fi, then tap **Download file**.
 
@@ -107,10 +110,10 @@ wormhole config --reset-host
 
 For each session WORMHOLE creates:
 
-- `sessionId` (UUID),
-- a 6-digit pairing code (`crypto.randomInt`, for manual entry),
-- a 32-byte random transfer token (`crypto.randomBytes`, the real secret),
-- an expiry time (default 5 minutes).
+- `sessionId` (UUID).
+- A 6-digit pairing code (`crypto.randomInt`, for manual entry).
+- A 32-byte random transfer token (`crypto.randomBytes`, the real secret).
+- An expiry time (default 5 minutes).
 
 The QR encodes the LAN URL with `?s=<sessionId>&t=<token>`. Every API call requires the token in `X-Wormhole-Token` (or `Authorization: Bearer`). Tokens are compared in constant time. Pairing-code claims are rate-limited per IP (5/minute). Send/text/URL sessions are single-use.
 
@@ -128,17 +131,17 @@ WORMHOLE opens a temporary LAN server. Only use it on networks where you trust t
 
 Implemented protections:
 
-- cryptographically secure codes/tokens,
-- short-lived sessions and cleanup sweeps,
-- token checks on every transfer endpoint,
-- pairing-code rate limiting,
-- configurable max upload size,
-- sanitized filenames and path-traversal rejection,
-- temp-file-then-rename writes only inside the receive directory,
-- no arbitrary filesystem paths or remote command execution,
-- no secrets in logs/history,
-- single-use send/share sessions,
-- local-only stop endpoint.
+- Cryptographically secure codes/tokens.
+- Short-lived sessions and cleanup sweeps.
+- Token checks on every transfer endpoint.
+- Pairing-code rate limiting.
+- Configurable max upload size.
+- Sanitized filenames and path-traversal rejection.
+- Temp-file-then-rename writes only inside the receive directory.
+- No arbitrary filesystem paths or remote command execution.
+- No secrets in logs/history.
+- Single-use send/share sessions.
+- Local-only stop endpoint.
 
 Cross-process `wormhole stop` uses a local control file at `~/.wormhole/server.json` containing a random stop token. It is removed when the server stops.
 
@@ -148,7 +151,7 @@ On Windows 10/11, the first LAN connection may trigger a firewall prompt. Allow 
 
 > Windows Security → Firewall & network protection → Allow an app through firewall → Node.js → Private
 
-Then retry. If devices are on guest Wi‑Fi / AP isolation / different subnets, they cannot reach the host; connect both devices to the same ordinary LAN network.
+Then retry. If devices are on guest Wi-Fi / AP isolation / different subnets, they cannot reach the host; connect both devices to the same ordinary LAN network.
 
 ## Configuration
 
@@ -174,15 +177,77 @@ wormhole config --receive-dir "D:\Downloads\Wormhole"
 
 ## Diagnostics
 
-If a phone cannot open the WORMHOLE URL, run:
+### `wormhole doctor`
+
+When a phone cannot open the WORMHOLE URL, a transfer cannot start, or you suspect a local network configuration issue, run:
 
 ```bash
 wormhole doctor
 ```
 
-This checks the selected LAN IP, listening port, local/LAN self HTTP health checks, and (on Windows) visible firewall rules for the port. It also prints interpretation guidance.
+The doctor command performs diagnostic checks to help identify common problems between the WORMHOLE process and the local network.
 
-Important: `wormhole doctor` cannot prove that another device can reach your PC. `ERR_ADDRESS_UNREACHABLE` on a phone with zero inbound packets seen by `pktmon` on the laptop usually means the packets never reached Windows (common causes: router AP/client isolation, guest Wi-Fi isolation, wrong SSID/VLAN, or phone VPN/private relay).
+It checks:
+
+1. **LAN IP detection** — displays the selected local IPv4 address and network information.
+2. **Listening port** — checks whether the configured WORMHOLE port is available/listening as expected.
+3. **Local HTTP health** — checks whether the health endpoint responds locally.
+4. **LAN HTTP health** — checks the health endpoint using the selected LAN address.
+5. **Windows Firewall visibility** — displays relevant visible firewall rules for the configured port.
+6. **Interpretation guidance** — prints information to help understand the results and narrow down likely causes.
+
+WORMHOLE also exposes a health endpoint:
+
+```text
+GET /api/health
+```
+
+A healthy server responds with:
+
+```json
+{
+  "ok": true,
+  "name": "WORMHOLE",
+  "version": "..."
+}
+```
+
+The exact version value depends on the installed build.
+
+### When should you use it?
+
+| Situation | What to do |
+|---|---|
+| Phone cannot open the QR URL | Run `wormhole doctor` |
+| Browser reports `ERR_ADDRESS_UNREACHABLE` | Check LAN IP, port and network reachability |
+| Server starts but transfers do not work | Check the health endpoint and server diagnostics |
+| You recently changed Wi-Fi networks | Run diagnostics again to verify the selected LAN IP |
+| You suspect Windows Firewall is blocking access | Inspect the firewall information printed by the doctor |
+
+### Understanding network failures
+
+A successful local health check does not necessarily mean another device can reach your computer.
+
+For example, if:
+
+- WORMHOLE is listening on the expected port.
+- The laptop can access its own `/api/health` endpoint.
+- The phone and laptop appear to be on the same Wi-Fi network.
+- The phone still reports `ERR_ADDRESS_UNREACHABLE`.
+
+Then the problem may be outside the WORMHOLE process.
+
+Common causes include:
+
+- Router AP/client isolation.
+- Guest Wi-Fi isolation.
+- Devices connected to different VLANs or subnets.
+- Router LAN-to-WLAN forwarding restrictions.
+- Incorrect network interface or advertised IP selection.
+
+**Important:** `wormhole doctor` cannot prove that another device can reach your PC. Its checks diagnose the host and provide clues; they do not replace an actual phone-to-laptop connectivity test.
+
+If packet monitoring on the laptop shows no inbound traffic while the phone attempts to connect, that is evidence that the connection attempt may not be reaching Windows. It is not, by itself, proof of a particular router setting.
 
 ## Testing and verification
 
@@ -195,11 +260,12 @@ npm run test:e2e
 - `npm test` runs unit + real HTTP integration tests: actual streaming download/upload, SHA-256 hash equality, auth rejection, size limits, sanitization/traversal, expiration and history.
 - `npm run test:e2e` launches the built CLI (`wormhole send`), prints the real banner/QR, performs a real HTTP download and verifies SHA-256 equality.
 
-Verified locally on Windows: LAN IP detection selected the active Wi‑Fi adapter; the CLI produced a QR code; an HTTP client downloaded a 256 KB file with matching SHA-256; upload integration saved a 256 KB multipart file with matching SHA-256.
+Verified locally on Windows: LAN IP detection selected the active Wi-Fi adapter; the CLI produced a QR code; an HTTP client downloaded a 256 KB file with matching SHA-256; upload integration saved a 256 KB multipart file with matching SHA-256.
 
 ## MVP limits / non-goals
 
 - One WORMHOLE server process per host at a time (the shared config port/control file reflects this). Multiple sessions can exist within that process.
 - No cloud relay, accounts, subscriptions, analytics, authentication system or remote access.
-- LAN/AP isolation and guest Wi‑Fi are outside WORMHOLE's control.
+- LAN/AP isolation and guest Wi-Fi are outside WORMHOLE's control.
 - QR payloads contain a local bearer token; do not publicly share screenshots of the QR/URL while the session is active.
+
